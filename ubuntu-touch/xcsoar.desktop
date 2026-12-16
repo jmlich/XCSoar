@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=XCSoar
+Comment=Tactical glide computer for soaring and paragliding
+Icon=xcsoar.svg
+Exec=bin/launcher
+Terminal=false
+X-Ubuntu-Touch=true

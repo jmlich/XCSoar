@@ -1,0 +1,5 @@
+Name: sdl2
+Description: SDL2 (sdl2-compat) of the Clickable image
+Version: 2.32.64
+Libs: -L/usr/local/lib -lSDL2
+Cflags: -I/usr/local/include/SDL2 -D_GNU_SOURCE=1 -D_REENTRANT

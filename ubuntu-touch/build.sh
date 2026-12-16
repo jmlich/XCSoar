@@ -1,0 +1,31 @@
+#!/bin/bash
+# Builds XCSoar for the click package. Clickable runs this script and sets ROOT, BUILD_DIR, INSTALL_DIR,
+# ARCH_TRIPLET and NUM_PROCS.
+set -ex
+
+HERE=$ROOT/ubuntu-touch
+FONTS=/usr/share/fonts/truetype/dejavu
+
+# The SDL2 of the Clickable image has no usable sdl2.pc
+mkdir -p "$BUILD_DIR/pkgconfig"
+cp "$HERE/sdl2.pc" "$BUILD_DIR/pkgconfig/"
+export PKG_CONFIG_LIBDIR=$BUILD_DIR/pkgconfig:/usr/lib/$ARCH_TRIPLET/pkgconfig:/usr/share/pkgconfig
+
+# SDL plays the sound through PulseAudio: the AppArmor profile blocks ALSA.
+# GEOTIFF=n: libgeotiff needs PROJ and its database (about 10 MB).
+make -C "$ROOT" -j"$NUM_PROCS" \
+    TARGET=UNIX TARGET_OUTPUT_DIR="output/$ARCH_TRIPLET" \
+    TCPREFIX="$ARCH_TRIPLET-" HOST_TRIPLET="$ARCH_TRIPLET" \
+    DEBUG=n ENABLE_SDL=y ENABLE_ALSA=n GEOTIFF=n \
+    DESTDIR="$INSTALL_DIR" all mo install-mo
+
+install -D -m 0755 "$ROOT/output/$ARCH_TRIPLET/bin/xcsoar" "$INSTALL_DIR/bin/xcsoar"
+"$ARCH_TRIPLET-gcc" -O2 -Wall -DARCH_TRIPLET="\"$ARCH_TRIPLET\"" "$HERE/launcher.c" -o "$INSTALL_DIR/bin/launcher"
+
+install -d "$INSTALL_DIR/usr/share/fonts/truetype/dejavu"
+install -m 0644 "$FONTS"/DejaVuSansCondensed*.ttf "$FONTS/DejaVuSansMono.ttf" \
+    "$INSTALL_DIR/usr/share/fonts/truetype/dejavu/"
+
+install -m 0644 "$ROOT/Data/graphics/logo.svg" "$INSTALL_DIR/xcsoar.svg"
+install -m 0644 "$HERE/xcsoar.desktop" "$HERE/xcsoar.apparmor" "$INSTALL_DIR/"
+sed "s/@VERSION@/$(cat "$ROOT/VERSION.txt")/" "$HERE/manifest.json.in" > "$INSTALL_DIR/manifest.json" #"

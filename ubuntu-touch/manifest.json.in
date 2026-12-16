@@ -1,0 +1,15 @@
+{
+    "name": "xcsoar.jmlich",
+    "description": "Tactical glide computer",
+    "architecture": "@CLICK_ARCH@",
+    "title": "XCSoar",
+    "hooks": {
+        "xcsoar": {
+            "apparmor": "xcsoar.apparmor",
+            "desktop": "xcsoar.desktop"
+        }
+    },
+    "version": "@VERSION@",
+    "maintainer": "Jozef Mlich <jmlich83@gmail.com>",
+    "framework": "@CLICK_FRAMEWORK@"
+}

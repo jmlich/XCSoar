@@ -1,0 +1,38 @@
+clickable_minimum_required: 8.6.0
+
+framework: ubuntu-touch-24.04-1.x
+kill: xcsoar
+
+# XCSoar keeps its makefiles in build/, the default output folder of Clickable
+build_dir: ${ROOT}/output/clickable/${ARCH_TRIPLET}
+
+prebuild: git submodule update --init lib/glm
+builder: custom
+build: ${ROOT}/ubuntu-touch/build.sh
+
+dependencies_host:
+- fonts-dejavu-extra
+- gettext
+- imagemagick
+- librsvg2-bin
+- quilt
+- sox
+- xsltproc
+
+dependencies_target:
+- libc-ares-dev
+- libcurl4-gnutls-dev
+- libfmt-dev
+- libgles-dev
+- liblua5.4-dev
+- libsodium-dev
+- libsqlite3-dev
+
+# Not part of the Ubuntu Touch framework. SDL2 is a wrapper that loads SDL3.
+install_lib:
+- /usr/local/lib/libSDL2-2.0.so.0*
+- /usr/local/lib/libSDL3.so.0*
+- libcares.so.2*
+- libfmt.so.9*
+- liblua5.4.so.0*
+- libsodium.so.23*
