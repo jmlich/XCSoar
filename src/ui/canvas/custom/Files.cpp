@@ -2,7 +2,10 @@
 // Copyright The XCSoar Project
 
 #include "Files.hpp"
+
 #include "ui/canvas/FontSearch.hpp"
+
+#include <cstdlib>
 
 static const char *const font_search_paths[] = {
   "/usr/share/fonts/truetype",
@@ -93,32 +96,50 @@ static const char *const all_monospace_font_paths[] = {
   nullptr
 };
 
+/**
+ * Prefer the fonts bundled in $APPDIR (Ubuntu Touch click package).
+ */
+static AllocatedPath
+FindFont(const char *const *list) noexcept
+{
+  if (const char *appdir = getenv("APPDIR");
+      appdir != nullptr && appdir[0] == '/') {
+    const auto bundled =
+      AllocatedPath::Build(Path(appdir), "usr/share/fonts/truetype");
+    const char *const search_paths[] = {bundled.c_str(), nullptr};
+    if (auto path = FontSearch::FindFile(search_paths, list); path != nullptr)
+      return path;
+  }
+
+  return FontSearch::FindFile(font_search_paths, list);
+}
+
 AllocatedPath
 FindDefaultFont() noexcept
 {
-  return FontSearch::FindFile(font_search_paths, all_font_paths);
+  return FindFont(all_font_paths);
 }
 
 AllocatedPath
 FindDefaultBoldFont() noexcept
 {
-  return FontSearch::FindFile(font_search_paths, all_bold_font_paths);
+  return FindFont(all_bold_font_paths);
 }
 
 AllocatedPath
 FindDefaultItalicFont() noexcept
 {
-  return FontSearch::FindFile(font_search_paths, all_italic_font_paths);
+  return FindFont(all_italic_font_paths);
 }
 
 AllocatedPath
 FindDefaultBoldItalicFont() noexcept
 {
-  return FontSearch::FindFile(font_search_paths, all_bold_italic_font_paths);
+  return FindFont(all_bold_italic_font_paths);
 }
 
 AllocatedPath
 FindDefaultMonospaceFont() noexcept
 {
-  return FontSearch::FindFile(font_search_paths, all_monospace_font_paths);
+  return FindFont(all_monospace_font_paths);
 }
