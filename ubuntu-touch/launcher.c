@@ -35,12 +35,15 @@ WriteFirstProfile(const char *home)
     if (abs((int)dpi_choices[i] - (int)dpi) < abs((int)best - (int)dpi))
       best = dpi_choices[i];
 
-  char dir[PATH_MAX], profile[PATH_MAX + 64];
+  /* XCSoar keeps its profiles in a subfolder of the data folder */
+  char dir[PATH_MAX], profiles[PATH_MAX + 16], profile[PATH_MAX + 64];
   snprintf(dir, sizeof(dir), "%s/" DATA_DIR, home);
-  snprintf(profile, sizeof(profile), "%s/default.prf", dir);
+  snprintf(profiles, sizeof(profiles), "%s/profiles", dir);
+  snprintf(profile, sizeof(profile), "%s/default.prf", profiles);
   if (access(profile, F_OK) == 0) return;
 
   if (mkdir(dir, 0700) < 0 && errno != EEXIST) return;
+  if (mkdir(profiles, 0700) < 0 && errno != EEXIST) return;
 
   FILE *file = fopen(profile, "w");
   if (file == NULL) return;
