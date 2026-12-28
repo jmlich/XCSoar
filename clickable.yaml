@@ -28,6 +28,7 @@ dependencies_target:
 - liblua5.4-dev
 - libsodium-dev
 - libsqlite3-dev
+- qtpositioning5-dev
 
 # Not part of the Ubuntu Touch framework. SDL2 is a wrapper that loads SDL3.
 install_lib:

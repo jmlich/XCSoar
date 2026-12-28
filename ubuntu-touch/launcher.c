@@ -6,9 +6,11 @@
 
 #include <errno.h>
 #include <limits.h>
+#include <signal.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/prctl.h>
 #include <sys/stat.h>
 #include <unistd.h>
 
@@ -18,7 +20,8 @@
 /* XCSoar with SDL assumes 96 dpi, which gives tiny text on a phone.
    On the first start, write a profile with the "Display resolution"
    that matches the Lomiri grid unit (8 px = 96 dpi); the user can
-   change it later in XCSoar. */
+   change it later in XCSoar.  Device A reads the position of the
+   phone from gps-helper. */
 static void
 WriteFirstProfile(const char *home)
 {
@@ -26,14 +29,16 @@ WriteFirstProfile(const char *home)
   static const unsigned dpi_choices[] = {
     120, 160, 240, 260, 280, 300, 340, 360, 400, 420, 520};
 
+  /* 0: no grid unit, keep the XCSoar default */
   const char *grid_unit = getenv("GRID_UNIT_PX");
-  if (grid_unit == NULL || atoi(grid_unit) <= 0) return;
-
-  const unsigned dpi = atoi(grid_unit) * 12;
-  unsigned best      = dpi_choices[0];
-  for (unsigned i = 0; i < sizeof(dpi_choices) / sizeof(dpi_choices[0]); ++i)
-    if (abs((int)dpi_choices[i] - (int)dpi) < abs((int)best - (int)dpi))
-      best = dpi_choices[i];
+  const int dpi         = grid_unit != NULL ? atoi(grid_unit) * 12 : 0;
+  unsigned best         = 0;
+  if (dpi > 0) {
+    best = dpi_choices[0];
+    for (unsigned i = 0; i < sizeof(dpi_choices) / sizeof(dpi_choices[0]); ++i)
+      if (abs((int)dpi_choices[i] - dpi) < abs((int)best - dpi))
+        best = dpi_choices[i];
+  }
 
   /* XCSoar keeps its profiles in a subfolder of the data folder */
   char dir[PATH_MAX], profiles[PATH_MAX + 16], profile[PATH_MAX + 64];
@@ -48,8 +53,31 @@ WriteFirstProfile(const char *home)
   FILE *file = fopen(profile, "w");
   if (file == NULL) return;
 
-  fprintf(file, "CustomDPI=\"%u\"\n", best);
+  if (best > 0) fprintf(file, "CustomDPI=\"%u\"\n", best);
+  fprintf(file,
+          "DeviceA=\"Generic\"\n"
+          "PortType=\"tcp_client\"\n"
+          "PortIPAddress=\"127.0.0.1\"\n"
+          "PortTCPPort=\"10110\"\n");
   fclose(file);
+}
+
+/* Runs gps-helper next to XCSoar; it stops when XCSoar exits. */
+static void
+StartGPSHelper(const char *appdir)
+{
+  char helper[PATH_MAX + 64];
+  snprintf(helper, sizeof(helper), "%s/bin/gps-helper", appdir);
+
+  const pid_t parent = getpid();
+  if (fork() != 0) return;
+
+  prctl(PR_SET_PDEATHSIG, SIGTERM);
+  if (getppid() != parent) _exit(EXIT_SUCCESS);
+
+  execl(helper, helper, (char *)NULL);
+  perror(helper);
+  _exit(EXIT_FAILURE);
 }
 
 int
@@ -84,6 +112,8 @@ main(int argc, char **argv)
   setenv("APPDIR", appdir, 1);
   setenv("LD_LIBRARY_PATH", libraries, 1);
   setenv("SDL_VIDEODRIVER", "wayland", 0);
+
+  StartGPSHelper(appdir);
 
   char **args = calloc(argc + 2, sizeof(*args));
   if (args == NULL) return EXIT_FAILURE;

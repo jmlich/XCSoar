@@ -22,6 +22,8 @@ make -C "$ROOT" "${MAKE_ARGS[@]}" DESTDIR="$INSTALL_DIR" install-mo
 
 install -D -m 0755 "$ROOT/output/$ARCH_TRIPLET/bin/xcsoar" "$INSTALL_DIR/bin/xcsoar"
 "$ARCH_TRIPLET-gcc" -O2 -Wall -DARCH_TRIPLET="\"$ARCH_TRIPLET\"" "$HERE/launcher.c" -o "$INSTALL_DIR/bin/launcher"
+"$ARCH_TRIPLET-g++" -O2 -Wall -fPIC "$HERE/gps-helper.cpp" -o "$INSTALL_DIR/bin/gps-helper" \
+    $(pkg-config --cflags --libs Qt5Positioning Qt5Network)
 
 install -d "$INSTALL_DIR/usr/share/fonts/truetype/dejavu"
 install -m 0644 "$FONTS"/DejaVuSansCondensed*.ttf "$FONTS/DejaVuSansMono.ttf" \
