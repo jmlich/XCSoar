@@ -13,11 +13,12 @@ export PKG_CONFIG_LIBDIR=$BUILD_DIR/pkgconfig:/usr/lib/$ARCH_TRIPLET/pkgconfig:/
 
 # SDL plays the sound through PulseAudio: the AppArmor profile blocks ALSA.
 # GEOTIFF=n: libgeotiff needs PROJ and its database (about 10 MB).
-make -C "$ROOT" -j"$NUM_PROCS" \
-    TARGET=UNIX TARGET_OUTPUT_DIR="output/$ARCH_TRIPLET" \
-    TCPREFIX="$ARCH_TRIPLET-" HOST_TRIPLET="$ARCH_TRIPLET" \
-    DEBUG=n ENABLE_SDL=y ENABLE_ALSA=n GEOTIFF=n \
-    DESTDIR="$INSTALL_DIR" all mo install-mo
+MAKE_ARGS=(TARGET=UNIX TARGET_OUTPUT_DIR="output/$ARCH_TRIPLET"
+    TCPREFIX="$ARCH_TRIPLET-" HOST_TRIPLET="$ARCH_TRIPLET"
+    DEBUG=n ENABLE_SDL=y ENABLE_ALSA=n GEOTIFF=n)
+make -C "$ROOT" -j"$NUM_PROCS" "${MAKE_ARGS[@]}" all mo
+# Not in the build: make exports DESTDIR, and the CMake install of ZXing would use it.
+make -C "$ROOT" "${MAKE_ARGS[@]}" DESTDIR="$INSTALL_DIR" install-mo
 
 install -D -m 0755 "$ROOT/output/$ARCH_TRIPLET/bin/xcsoar" "$INSTALL_DIR/bin/xcsoar"
 "$ARCH_TRIPLET-gcc" -O2 -Wall -DARCH_TRIPLET="\"$ARCH_TRIPLET\"" "$HERE/launcher.c" -o "$INSTALL_DIR/bin/launcher"
