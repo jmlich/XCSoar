@@ -460,7 +460,14 @@ TopWindow::OnEvent(const SDL_Event &event)
     }
 
   case SDL_QUIT:
+#ifdef SDL_HINT_QUIT_ON_LAST_WINDOW_CLOSE
+    /* SIGTERM or SIGINT: nobody can answer a question, quit like the
+       other event queues do */
+    PostQuit();
+    return true;
+#else
     return OnClose();
+#endif
 
   case SDL_MOUSEWHEEL:
     {
@@ -474,6 +481,11 @@ TopWindow::OnEvent(const SDL_Event &event)
 
   case SDL_WINDOWEVENT:
     switch (event.window.event) {
+
+#ifdef SDL_HINT_QUIT_ON_LAST_WINDOW_CLOSE
+    case SDL_WINDOWEVENT_CLOSE:
+      return OnClose();
+#endif
 
     case SDL_WINDOWEVENT_RESIZED:
 #if defined(HAVE_HIGHDPI_SUPPORT) && defined(_WIN32)

@@ -20,6 +20,12 @@ Display::Display()
               "permonitorv2");
 #endif
 
+#ifdef SDL_HINT_QUIT_ON_LAST_WINDOW_CLOSE
+  /* Closing the window arrives as SDL_WINDOWEVENT_CLOSE, so SDL_QUIT
+     means a signal such as SIGTERM (see TopWindow::OnEvent()) */
+  SDL_SetHint(SDL_HINT_QUIT_ON_LAST_WINDOW_CLOSE, "0");
+#endif
+
   Uint32 flags = SDL_INIT_VIDEO;
   if (!IsKobo())
     flags |= SDL_INIT_AUDIO;
