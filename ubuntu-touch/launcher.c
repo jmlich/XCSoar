@@ -4,14 +4,50 @@
 /* Starts XCSoar from a click package. This is not a shell script,
    because the AppArmor profile of Ubuntu Touch does not allow a shell. */
 
+#include <errno.h>
 #include <limits.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/stat.h>
 #include <unistd.h>
 
 /* the only folder for data which the AppArmor profile allows */
 #define DATA_DIR ".local/share/xcsoar.jmlich"
+
+/* XCSoar with SDL assumes 96 dpi, which gives tiny text on a phone.
+   On the first start, write a profile with the "Display resolution"
+   that matches the Lomiri grid unit (8 px = 96 dpi); the user can
+   change it later in XCSoar. */
+static void
+WriteFirstProfile(const char *home)
+{
+  /* the choices of the "Display resolution" setting */
+  static const unsigned dpi_choices[] = {
+    120, 160, 240, 260, 280, 300, 340, 360, 400, 420, 520};
+
+  const char *grid_unit = getenv("GRID_UNIT_PX");
+  if (grid_unit == NULL || atoi(grid_unit) <= 0) return;
+
+  const unsigned dpi = atoi(grid_unit) * 12;
+  unsigned best      = dpi_choices[0];
+  for (unsigned i = 0; i < sizeof(dpi_choices) / sizeof(dpi_choices[0]); ++i)
+    if (abs((int)dpi_choices[i] - (int)dpi) < abs((int)best - (int)dpi))
+      best = dpi_choices[i];
+
+  char dir[PATH_MAX], profile[PATH_MAX + 64];
+  snprintf(dir, sizeof(dir), "%s/" DATA_DIR, home);
+  snprintf(profile, sizeof(profile), "%s/default.prf", dir);
+  if (access(profile, F_OK) == 0) return;
+
+  if (mkdir(dir, 0700) < 0 && errno != EEXIST) return;
+
+  FILE *file = fopen(profile, "w");
+  if (file == NULL) return;
+
+  fprintf(file, "CustomDPI=\"%u\"\n", best);
+  fclose(file);
+}
 
 int
 main(int argc, char **argv)
@@ -38,6 +74,8 @@ main(int argc, char **argv)
   snprintf(program, sizeof(program), "%s/bin/xcsoar", appdir);
   snprintf(libraries, sizeof(libraries), "%s/lib/" ARCH_TRIPLET, appdir);
   snprintf(data_path, sizeof(data_path), "-datapath=%s/" DATA_DIR, home);
+
+  WriteFirstProfile(home);
 
   /* XCSoar looks for translations and fonts in $APPDIR/usr/share */
   setenv("APPDIR", appdir, 1);
