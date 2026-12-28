@@ -1,6 +1,7 @@
 {
     "policy_groups": [
         "audio",
+        "location",
         "networking"
     ],
     "policy_version": "@APPARMOR_POLICY@"

@@ -6,7 +6,7 @@ kill: xcsoar
 # XCSoar keeps its makefiles in build/, the default output folder of Clickable
 build_dir: ${ROOT}/output/clickable/${ARCH_TRIPLET}
 
-prebuild: git submodule update --init lib/glm
+prebuild: git -C ${ROOT} submodule update --init lib/glm
 builder: custom
 build: ${ROOT}/ubuntu-touch/build.sh
 
@@ -22,6 +22,7 @@ dependencies_host:
 dependencies_target:
 - libc-ares-dev
 - libcurl4-gnutls-dev
+- libdbus-1-dev
 - libfmt-dev
 - libgles-dev
 - liblua5.4-dev
