@@ -4,6 +4,7 @@
 /* Starts XCSoar from a click package. This is not a shell script,
    because the AppArmor profile of Ubuntu Touch does not allow a shell. */
 
+#include <dirent.h>
 #include <errno.h>
 #include <limits.h>
 #include <signal.h>
@@ -20,8 +21,7 @@
 /* XCSoar with SDL assumes 96 dpi, which gives tiny text on a phone.
    On the first start, write a profile with the "Display resolution"
    that matches the Lomiri grid unit (8 px = 96 dpi); the user can
-   change it later in XCSoar.  Device A reads the position of the
-   phone from gps-helper. */
+   change it later in XCSoar. */
 static void
 WriteFirstProfile(const char *home)
 {
@@ -54,12 +54,49 @@ WriteFirstProfile(const char *home)
   if (file == NULL) return;
 
   if (best > 0) fprintf(file, "CustomDPI=\"%u\"\n", best);
-  fprintf(file,
-          "DeviceA=\"Generic\"\n"
-          "PortType=\"tcp_client\"\n"
-          "PortIPAddress=\"127.0.0.1\"\n"
-          "PortTCPPort=\"10110\"\n");
   fclose(file);
+}
+
+/* The default device A of XCSoar on Linux is a serial port, which a
+   phone does not have.  In each profile that has no device A set up,
+   make device A read the position of the phone from gps-helper.  A
+   device A that the user set up stays as it is. */
+static void
+AddGPSDevice(const char *home)
+{
+  char profiles[PATH_MAX];
+  snprintf(profiles, sizeof(profiles), "%s/" DATA_DIR "/profiles", home);
+
+  DIR *dir = opendir(profiles);
+  if (dir == NULL) return;
+
+  struct dirent *entry;
+  while ((entry = readdir(dir)) != NULL) {
+    const size_t length = strlen(entry->d_name);
+    if (length < 5 || strcmp(entry->d_name + length - 4, ".prf") != 0)
+      continue;
+
+    char path[PATH_MAX + 256];
+    snprintf(path, sizeof(path), "%s/%s", profiles, entry->d_name);
+    FILE *file = fopen(path, "r+");
+    if (file == NULL) continue;
+
+    char line[1024];
+    int have_device = 0;
+    while (fgets(line, sizeof(line), file) != NULL)
+      if (strncmp(line, "PortType=", 9) == 0) have_device = 1;
+
+    /* the empty line ends a last line without a newline; a write
+       after a read needs a seek */
+    if (!have_device && fseek(file, 0, SEEK_END) == 0)
+      fprintf(file,
+              "\nDeviceA=\"Generic\"\n"
+              "PortType=\"tcp_client\"\n"
+              "PortIPAddress=\"127.0.0.1\"\n"
+              "PortTCPPort=\"10110\"\n");
+    fclose(file);
+  }
+  closedir(dir);
 }
 
 /* Runs gps-helper next to XCSoar; it stops when XCSoar exits. */
@@ -107,6 +144,7 @@ main(int argc, char **argv)
   snprintf(data_path, sizeof(data_path), "-datapath=%s/" DATA_DIR, home);
 
   WriteFirstProfile(home);
+  AddGPSDevice(home);
 
   /* XCSoar looks for translations and fonts in $APPDIR/usr/share */
   setenv("APPDIR", appdir, 1);
